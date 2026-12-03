@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>组货单 · 测试点标注原型</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:#F5F6FA;color:#2B3245;font-size:13px}
+.app{display:flex;min-height:100vh}
+.sidebar{width:80px;background:#1F2437;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:5px;flex-shrink:0}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#4F5BD5,#7C5CFF);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;margin-bottom:10px;font-size:15px}
+.nav-item{width:60px;padding:7px 0;border-radius:8px;text-align:center;font-size:11px;color:#9BA3BC;cursor:pointer;line-height:1.35}
+.nav-item.active,.nav-item:hover{background:#2E3550;color:#fff}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:46px;background:#fff;border-bottom:1px solid #EDEFF5;display:flex;align-items:center;padding:0 16px;gap:6px;font-size:12.5px;color:#8A90A2}
+.topbar .cur{color:#2B3245;font-weight:600}
+.tabs{background:#fff;border-bottom:1px solid #EDEFF5;display:flex;align-items:stretch;padding:0 14px;gap:2px;overflow-x:auto;flex-shrink:0}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:12px;font-size:12.5px;color:#5B6273;cursor:pointer;white-space:nowrap;font-family:inherit}
+.tabs button.active{color:#2E6BE0;border-bottom-color:#2E6BE0;font-weight:600}
+.content{padding:14px;flex:1}
+.screen{display:none}
+.screen.active{display:block}
+.card{background:#fff;border:1px solid #EDEFF5;border-radius:10px;padding:14px;margin-bottom:12px}
+.card.p0{padding:0;overflow:hidden}
+.card-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card-title::before{content:"";width:3px;height:13px;border-radius:2px;background:#2E6BE0}
+.flow{background:#fff;border:1px solid #EDEFF5;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.flow .lbl{color:#8A90A2}
+.flow .node{padding:3px 10px;border-radius:14px;background:#F3F5FB;color:#5B6273;font-size:11.5px}
+.flow .node.on{background:#2E6BE0;color:#fff;font-weight:600}
+.flow .arrow{color:#C3C8D6}
+.flow .note{color:#8A90A2;font-size:11.5px;margin-left:6px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11.5px;color:#8A90A2;display:flex;align-items:center;gap:4px}
+.field label.req::before{content:"*";color:#E5484D}
+input,select,textarea{height:30px;border:1px solid #E1E5EF;border-radius:6px;padding:0 8px;font-size:12.5px;color:#2B3245;background:#fff;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:#2E6BE0}
+textarea{height:auto;padding:7px 8px;resize:vertical;width:100%}
+input[type=checkbox],input[type=radio]{height:auto;vertical-align:-2px}
+.btn{height:30px;padding:0 14px;border-radius:6px;border:1px solid transparent;font-size:12.5px;cursor:pointer;background:#fff;font-family:inherit}
+.btn-primary{background:#2E6BE0;color:#fff}
+.btn-green{background:#19C39A;color:#fff}
+.btn-ghost{background:#fff;border-color:#E1E5EF;color:#5B6273}
+.btn-danger{background:#fff;border-color:#E5484D;color:#E5484D}
+.btn-sm{height:26px;padding:0 10px;font-size:12px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#F7F8FC;color:#5B6273;font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid #EDEFF5;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #F2F4F9;vertical-align:middle}
+tbody tr:hover{background:#FAFBFF}
+.c{text-align:center}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;line-height:16px;white-space:nowrap}
+.tag.wait{background:#FFF3E0;color:#D98200}
+.tag.doing{background:#E8F0FE;color:#2F6BE0}
+.tag.done{background:#E6F7EF;color:#17945B}
+.tag.cancel{background:#F0F1F5;color:#78809A}
+.tag.ok{background:#E6F7EF;color:#17945B}
+.tag.fail{background:#FDECEC;color:#D93A3E}
+.tag.none{background:#F0F1F5;color:#78809A}
+.link{color:#2E6BE0;cursor:pointer;margin-right:9px;font-size:12px;white-space:nowrap}
+.link:hover{text-decoration:underline}
+.link.danger{color:#E5484D}
+.hint{color:#8A90A2;font-size:11.5px;line-height:1.75}
+.new-cell{background:#FFF9F9;box-shadow:inset 2px 0 0 #E5484D}
+.new-flag{display:inline-block;background:#FFF0F0;border:1px dashed #E5484D;border-radius:4px;padding:0 5px;font-size:10px;color:#E5484D;margin-left:5px;line-height:15px}
+.pager{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:12px;color:#5B6273}
+.pg{min-width:24px;height:24px;line-height:22px;text-align:center;border:1px solid #E1E5EF;border-radius:5px;cursor:pointer;font-size:12px}
+.pg.on{background:#2E6BE0;border-color:#2E6BE0;color:#fff}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px}
+.divider{height:1px;background:#EFF1F7;margin:14px 0}
+.tp{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:16px;padding:0 4px;border-radius:8px;background:#FF8A3D;color:#fff;font-size:10px;font-weight:700;cursor:help;margin-left:4px;vertical-align:middle;letter-spacing:.2px}
+.tp:hover{background:#E86A15}
+#tip{position:fixed;display:none;z-index:9999;max-width:380px;background:#232A3D;color:#fff;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;box-shadow:0 8px 26px rgba(20,26,45,.28);pointer-events:none}
+#tip .cat{display:block;color:#9BA3BC;font-size:10.5px;letter-spacing:.4px}
+#tip b{display:block;margin:2px 0 5px;font-size:12.5px}
+#tip .op{color:#C9D0E3}
+#tip .exp{color:#8FE3C4;margin-top:5px}
+.mask{position:fixed;inset:0;background:rgba(20,26,45,.35);display:none;align-items:center;justify-content:center;z-index:999;padding:20px}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:10px;width:520px;max-width:100%;max-height:88vh;overflow:auto;box-shadow:0 18px 50px rgba(20,26,45,.25)}
+.modal.sm{width:440px}
+.mhd{padding:14px 16px;border-bottom:1px solid #EDEFF5;font-weight:600;display:flex;align-items:center;gap:8px;font-size:13.5px}
+.mhd .bar{width:3px;height:14px;border-radius:2px;background:#2E6BE0}
+.mbody{padding:16px}
+.mfoot{padding:12px 16px;border-top:1px solid #EDEFF5;display:flex;justify-content:flex-end;gap:9px}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-14px);background:#232A3D;color:#fff;padding:9px 18px;border-radius:8px;font-size:12.5px;opacity:0;transition:.22s;z-index:9999;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.stats{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid #EDEFF5;border-radius:10px;padding:12px;text-align:center}
+.stat .n{font-size:20px;font-weight:700}
+.stat .l{font-size:11.5px;color:#8A90A2;margin-top:3px}
+.type-pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;line-height:17px}
+.t-func{background:#E8F8F1;color:#17945B}
+.t-excp{background:#FDECEC;color:#D93A3E}
+.t-bound{background:#FFF6E5;color:#C77800}
+.t-perm{background:#F1EBFE;color:#7C3AED}
+.t-perf{background:#E8F0FE;color:#2F6BE0}
+.t-secu{background:#EEF0F4;color:#525A6E}
+.mod-hd-row td{background:#F7F8FC;font-weight:600;color:#2B3245;font-size:12px}
+.tp-id{font-family:Consolas,monospace;color:#8A90A2;font-size:11.5px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">组</div>
+    <div class="nav-item" onclick="switchNav('plan')">发货计划</div>
+    <div class="nav-item active" onclick="switchNav('gh')">组货单</div>
+    <div class="nav-item" onclick="toast('仓库管理页面待补充')">仓库</div>
+    <div class="nav-item" onclick="toast('物流渠道页面待补充')">渠道</div>
+    <div class="nav-item" onclick="switchNav('all')">测试点</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span>首页</span><span>/</span><span class="cur" id="crumb">组货单</span>
+    </div>
+
+    <nav class="tabs">
+      <button class="active" data-scr="s-list" data-group="gh">① 组货单列表</button>
+      <button data-scr="s-add" data-group="gh">② 新建组货单</button>
+      <button data-scr="s-detail" data-group="gh">③ 组货单详情（编辑/查看）</button>
+      <button data-scr="s-inv" data-group="gh">④ 导出 INV 文件</button>
+      <button data-scr="s-sum" data-group="all">⑤ 测试点总表 <span class="tp" style="background:#4F5BD5">全部</span></button>
+    </nav>
+
+    <div class="content">
+
+      <!-- ================= ① 列表 ================= -->
+      <section id="s-list" class="screen active">
+        <div class="flow">
+          <span class="lbl">业务流</span>
+          <span class="node">发货计划</span><span class="arrow">›</span>
+          <span class="node on">组货单：待组货 → 组货中 → 已提交</span><span class="arrow">›</span>
+          <span class="node">OMS 草稿 / 入库单</span><span class="arrow">›</span>
+          <span class="node">实际发货</span>
+          <span class="tp" data-tp="X01">X01</span>
+          <span class="note">1 个发货计划对应 1 个组货单，双向取消、状态同步</span>
+          <span class="tp" data-tp="X03">X03</span>
+        </div>
+
+        <div class="card">
+          <div class="filters">
+            <div class="field"><label>组货单号</label><input placeholder="请输入" style="width:150px"><span class="tp" data-tp="G08">G08</span></div>
+            <div class="field"><label>状态</label>
+              <select style="width:132px"><option>请选择</option><option>待组货</option><option>组货中</option><option>已提交</option><option>已取消</option></select>
+              <span class="tp" data-tp="G04">G04</span></div>
+            <div class="field"><label>到货仓库</label>
+              <select style="width:200px"><option>请选择</option><option>SR Warehouse - Dandeno ng South (Dan01)</option><option>YTO-MM-1643仓（MM1643）</option></select>
+              <span class="tp" data-tp="G05">G05</span></div>
+            <div class="field"><label>OMS入库单号</label><input placeholder="请输入" style="width:150px"><span class="tp" data-tp="G06">G06</span></div>
+            <div class="field"><label>同步OMS状态</label>
+              <select style="width:132px"><option>请选择</option><option>成功</option><option>失败</option><option>未同步</option></select>
+              <span class="tp" data-tp="G07">G07</span></div>
+            <button class="btn btn-ghost">重置</button>
+            <button class="btn btn-primary">搜索</button>
+            <span class="tp" data-tp="G11">G11</span>
+          </div>
+          <div class="hint" style="margin-top:10px">
+            筛选区与线上一致（组货单号 / 状态 / 到货仓库 / OMS入库单号 / 同步OMS状态）。<span class="new-flag">新增</span> 若产品要求支持按「发货计划单号」反查，需补一个筛选项 —— 需求里没写，先按不加处理。
+            <span class="tp" data-tp="G09">G09</span>
+          </div>
+        </div>
+
+        <div class="card p0">
+          <div style="padding:10px 14px;border-bottom:1px solid #EFF1F7;display:flex;align-items:center;gap:9px">
+            <button class="btn btn-green btn-sm" onclick="go('s-add')">新建组货单</button>
+            <button class="btn btn-green btn-sm" onclick="toast('打开地址管理')">地址管理</button>
+            <button class="btn btn-green btn-sm" onclick="openInv()">导出INV文件</button>
+            <span class="tp" data-tp="G18">G18</span><span class="tp" data-tp="I01">I01</span>
+            <span class="hint" style="margin-left:6px">地址管理为公共地址簿；导出INV可选择出口/清关</span>
+          </div>
+
+          <div class="tw">
+            <table style="min-width:2180px">
+              <thead>
+                <tr>
+                  <th class="c" style="width:34px"><input type="checkbox"></th>
+                  <th>组货单号<span class="tp" data-tp="G03">G03</span></th>
+                  <th>状态<span class="tp" data-tp="G02">G02</span></th>
+                  <th>到货仓库</th>
+                  <th>OMS入库单号<span class="tp" data-tp="M02">M02</span></th>
+                  <th class="c">总托盘数</th>
+                  <th class="c">总箱数</th>
+                  <th class="c">商品数</th>
+                  <th class="c">商品总金额</th>
+                  <th>收件人</th>
+                  <th>国家/地区</th>
+                  <th>收件地址</th>
+                  <th class="new-cell">同步OMS状态<span class="new-flag">新增</span><span class="tp" data-tp="G02">G02</span></th>
+                  <th class="new-cell">发货计划单号<span class="new-flag">新增</span><span class="tp" data-tp="X11">X11</span></th>
+                  <th>备注</th>
+                  <th>提交时间</th>
+                  <th>创建人</th>
+                  <th>创建时间</th>
+                  <th>操作<span class="tp" data-tp="O01">O01</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="c"><input type="checkbox"></td>
+                  <td>BH20261102001</td>
+                  <td><span class="tag wait">待组货</span></td>
+                  <td>SR Warehouse - Dandeno ng South (Dan01)</td>
+                  <td>IB016260908RS</td>
+                  <td class="c">7</td><td class="c">60</td><td class="c">259</td><td class="c">185797.06</td>
+                  <td>Amy Xu</td><td>美国</td><td>145a Talmadge Rd,Dock #34</td>
+                  <td class="new-cell"><span class="tag none">未同步</span></td>
+                  <td class="new-cell">FP20261101003</td>
+                  <td></td><td></td><td>夏一宁</td><td>2026-11-02 09:12:33</td>
+                  <td><span class="link">查看</span><span class="link" onclick="go('s-detail')">编辑</span><span class="link danger" onclick="confirmCancel('BH20261102001',true)">取消组货单</span><span class="link" onclick="openLog()">日志</span><span class="link" onclick="toast('已导出商品明细（列表字段+组货单号）')">导出商品</span><span class="tp" data-tp="O01">O01</span></td>
+                </tr>
+                <tr>
+                  <td class="c"><input type="checkbox"></td>
+                  <td>BH20261028001</td>
+                  <td><span class="tag doing">组货中</span></td>
+                  <td>YTO-MM-1643仓（MM1643）</td>
+                  <td>IB016260159RS</td>
+                  <td class="c">15</td><td class="c">80</td><td class="c">269</td><td class="c">211931.46</td>
+                  <td>yamibuy warehouse</td><td>美国</td><td>14969 Summit Dr,Dock #101</td>
+                  <td class="new-cell"><span class="tag none">未同步</span></td>
+                  <td class="new-cell">FP20261026008</td>
+                  <td></td><td></td><td>夏一宁</td><td>2026-10-28 11:51:45</td>
+                  <td><span class="link">查看</span><span class="link" onclick="go('s-detail')">编辑</span><span class="link danger" onclick="confirmCancel('BH20261028001',true)">取消组货单</span><span class="link" onclick="openLog()">日志</span><span class="link" onclick="toast('已导出商品明细')">导出商品</span><span class="tp" data-tp="O02">O02</span></td>
+                </tr>
+                <tr>
+                  <td class="c"><input type="checkbox"></td>
+                  <td>BH20261026005</td>
+                  <td><span class="tag done">已提交</span></td>
+                  <td>SR Warehouse - Dandeno ng South (Dan01)</td>
+                  <td>IB016260312RS</td>
+                  <td class="c">9</td><td class="c">72</td><td class="c">310</td><td class="c">248300.00</td>
+                  <td>Lisa Chen</td><td>欧盟</td><td>Unit 7, Riverside Park, Dublin</td>
+                  <td class="new-cell"><span class="tag ok">成功</span><span class="tp" data-tp="M03">M03</span></td>
+                  <td class="new-cell">FP20261024002</td>
+                  <td>急单，已确认舱位</td><td>2026-10-26 17:20:11</td><td>夏一宁</td><td>2026-10-26 10:02:14</td>
+                  <td><span class="link">查看</span><span class="link danger" onclick="confirmWithdraw('BH20261026005',false)">撤回</span><span class="link" onclick="openLog()">日志</span><span class="link" onclick="toast('已导出商品明细')">导出商品</span><span class="tp" data-tp="O03">O03</span></td>
+                </tr>
+                <tr>
+                  <td class="c"><input type="checkbox"></td>
+                  <td>BH20261022004</td>
+                  <td><span class="tag done">已提交</span></td>
+                  <td>YTO-MM-1643仓（MM1643）</td>
+                  <td>—</td>
+                  <td class="c">11</td><td class="c">64</td><td class="c">288</td><td class="c">203115.80</td>
+                  <td>Tom Wu</td><td>美国</td><td>1200 Harbor Blvd, Dock 5</td>
+                  <td class="new-cell"><span class="tag fail">失败</span><span class="tp" data-tp="M04">M04</span></td>
+                  <td class="new-cell">FP20261020001</td>
+                  <td></td><td>2026-10-22 15:08:40</td><td>夏一宁</td><td>2026-10-22 09:31:02</td>
+                  <td><span class="link">查看</span><span class="link danger" onclick="confirmWithdraw('BH20261022004',false)">撤回</span><span class="link" onclick="openLog()">日志</span><span class="link" onclick="toast('已导出商品明细')">导出商品</span></td>
+                </tr>
+                <tr>
+                  <td class="c"><input type="checkbox"></td>
+                  <td>BH20261018002</td>
+                  <td><span class="tag cancel">已取消</span></td>
+                  <td>SR Warehouse - Dandeno ng South (Dan01)</td>
+                  <td>—</td>
+                  <td class="c">5</td><td class="c">40</td><td class="c">176</td><td class="c">132480.00</td>
+                  <td>Amy Xu</td><td>美国</td><td>145a Talmadge Rd,Dock #34</td>
+                  <td class="new-cell"><span class="tag none">未同步</span></td>
+                  <td class="new-cell">FP20261016005</td>
+                  <td>客户临时改期</td><td></td><td>夏一宁</td><td>2026-10-18 14:22:07</td>
+                  <td><span class="link">查看</span><span class="link" onclick="openLog()">日志</span><span class="tp" data-tp="O04">O04</span></td>
+                </tr>
+                <tr>
+                  <td colspan="19" style="background:#FCFDFF;color:#8A90A2;font-size:11.5px;padding:9px 12px;line-height:1.85">
+                    ↑ 红框两列为本次新增：<b>同步OMS状态</b>（成功/失败/未同步）、<b>发货计划单号</b>，位置在「收件地址」与「备注」之间。
+                    状态与操作按 4 态严格对应，已取消只保留查看与日志。
+                    <span class="tp" data-tp="G01">G01</span><span class="tp" data-tp="G02">G02</span><span class="tp" data-tp="O05">O05</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span>共 <b>5</b> 条</span>
+            <select style="height:26px;font-size:11.5px"><option>20 条/页</option><option>50 条/页</option><option>100 条/页</option></select>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
+              前往 <input style="width:42px;height:26px;text-align:center;padding:0 4px" value="1"> 页
+              <div class="pg">‹</div><div class="pg on">1</div><div class="pg">›</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="background:#FFFBEA;border-color:#F5E3AE">
+          <div class="card-title" style="color:#8A6D00">状态机与联动规则（提测前先对照这张）</div>
+          <div style="font-size:12px;color:#6B5A16;line-height:2">
+            · <b>待组货</b>：由发货计划流转而来（预留状态），只能是上游带过来，本页新建不出来。<span class="tp" data-tp="S01">S01</span><br>
+            · <b>组货中</b>：待组货点【编辑】进入；新建组货单点【暂存】进入。<span class="tp" data-tp="S03">S03</span><br>
+            · <b>已提交</b>：组货中点【提交】；提交成功同步 OMS 草稿，记录同步状态与入库单号；可【撤回】回组货中并删 OMS 入库单。<span class="tp" data-tp="S04">S04</span><br>
+            · <b>已取消</b>：待组货 / 组货中取消后进入；发货计划取消组货单时本页同步变已取消。<span class="tp" data-tp="S06">S06</span><br>
+            · <b>删除</b>：发货计划删除组货单时，本页待组货 / 组货中同步删除；已提交不可删除。<span class="tp" data-tp="X07">X07</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ② 新建 ================= -->
+      <section id="s-add" class="screen">
+        <div class="card">
+          <div class="card-title">基础信息</div>
+          <div class="grid4">
+            <div class="field"><label class="req">到货仓库</label><select><option>请选择</option><option>SR Warehouse - Dandeno ng South (Dan01)</option><option>YTO-MM-1643仓（MM1643）</option></select><span class="tp" data-tp="V01">V01</span></div>
+            <div class="field"><label class="req">收件人</label><input placeholder="请输入"><span class="tp" data-tp="V03">V03</span></div>
+            <div class="field"><label class="req">国家/地区</label><select><option>请选择</option><option>美国</option><option>欧盟</option><option>澳洲</option><option>日本</option></select><span class="tp" data-tp="I02">I02</span></div>
+            <div class="field"><label>发货计划单号</label><input placeholder="本页新建时为空（非计划流转）" readonly style="background:#F7F8FC"><span class="tp" data-tp="X11">X11</span></div>
+
+            <div class="field" style="grid-column:span 3">
+              <label class="req">收件地址</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input placeholder="请从地址管理选择，或手工填写" style="flex:1">
+                <button class="btn btn-ghost btn-sm" onclick="toast('打开地址管理选择地址')">地址管理</button>
+              </div>
+              <span class="hint">地址来自公共地址簿，选择后收件人、电话、国家/地区一并回填</span>
+              <span class="tp" data-tp="V02">V02</span>
+            </div>
+            <div class="field" style="grid-column:span 1"><label>备注</label><input placeholder="选填"></div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="card-title">商品明细
+            <button class="btn btn-primary btn-sm" style="margin-left:8px" onclick="toast('打开商品选择器')">添加商品</button>
+            <button class="btn btn-ghost btn-sm" onclick="toast('导入商品（按 JANCODE）')">导入商品</button>
+            <span class="tp" data-tp="V04">V04</span>
+          </div>
+          <div class="tw" style="border:1px solid #EFF1F7;border-radius:8px">
+            <table style="min-width:1100px">
+              <thead><tr>
+                <th class="c" style="width:34px"><input type="checkbox"></th>
+                <th>商品图片</th><th>中文名称</th><th>JANCODE</th><th class="c">规格</th>
+                <th class="c">发货数量</th><th class="c">箱数</th><th class="c">托盘数</th>
+                <th class="c">单价(JPY)</th><th class="c">金额(JPY)</th><th class="c">操作</th>
+              </tr></thead>
+              <tbody>
+                <tr><td class="c"><input type="checkbox"></td><td><span style="display:inline-block;width:26px;height:26px;background:#EEF1F8;border-radius:4px"></span></td>
+                  <td>花王 蒸汽眼罩 12片</td><td>4901301312345</td><td class="c">单规格</td>
+                  <td class="c">120</td><td class="c">24</td><td class="c">3</td><td class="c">680</td><td class="c">81,600</td><td class="c"><span class="link danger">删除</span></td></tr>
+                <tr><td class="c"><input type="checkbox"></td><td><span style="display:inline-block;width:26px;height:26px;background:#EEF1F8;border-radius:4px"></span></td>
+                  <td>狮王 酵素牙膏</td><td>4903301123456</td><td class="c">单规格</td>
+                  <td class="c">139</td><td class="c">36</td><td class="c">4</td><td class="c">750</td><td class="c">104,197.06</td><td class="c"><span class="link danger">删除</span></td></tr>
+                <tr><td colspan="11" style="background:#FCFDFF;color:#5B6273;font-size:11.5px;padding:9px 12px">
+                  合计：商品数 <b>259</b>　总箱数 <b>60</b>　总托盘数 <b>7</b>　商品总金额 <b>185,797.06 JPY</b>
+                  <span class="tp" data-tp="G15">G15</span><span class="tp" data-tp="V10">V10</span>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="hint" style="margin-top:9px;color:#D93A3E">
+            新建组货单只有【暂存】没有【提交】：暂存即进入「组货中」，后续在详情页提交。<span class="tp" data-tp="S02">S02</span>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;justify-content:flex-end;gap:9px">
+          <button class="btn btn-ghost" onclick="go('s-list')">取消</button>
+          <button class="btn btn-green" onclick="toast('已暂存，状态变为「组货中」')">暂存</button>
+          <span class="tp" data-tp="V06">V06</span>
+        </div>
+      </section>
+
+      <!-- ================= ③ 详情 ================= -->
+      <section id="s-detail" class="screen">
+        <div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="font-size:14px">BH20261028001</b>
+          <span class="tag doing">组货中</span>
+          <span class="hint">发货计划 FP20261026008　·　到货仓库 YTO-MM-1643仓（MM1643）　·　OMS入库单号 IB016260159RS</span>
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="openLog()">日志</button>
+            <button class="btn btn-ghost btn-sm" onclick="toast('已导出商品明细')">导出商品</button>
+            <button class="btn btn-ghost btn-sm" onclick="openInv()">导出INV</button>
+            <button class="btn btn-green btn-sm" onclick="confirmSubmit()">提交</button>
+            <span class="tp" data-tp="S11">S11</span><span class="tp" data-tp="O14">O14</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">基础信息（可编辑）</div>
+          <div class="grid4">
+            <div class="field"><label class="req">到货仓库</label><input value="YTO-MM-1643仓（MM1643）"></div>
+            <div class="field"><label>收件人</label><input value="yamibuy warehouse"></div>
+            <div class="field"><label class="req">国家/地区</label><select><option>美国</option><option>欧盟</option><option>澳洲</option></select><span class="tp" data-tp="I09">I09</span></div>
+            <div class="field"><label>发货计划单号</label><input value="FP20261026008" readonly style="background:#F7F8FC"></div>
+            <div class="field" style="grid-column:span 3"><label>收件地址</label><input value="14969 Summit Dr,Dock #101, Fontana, CA 92336"></div>
+            <div class="field"><label>同步OMS状态</label><input value="未同步" readonly style="background:#F7F8FC"></div>
+          </div>
+        </div>
+
+        <div class="card p0">
+          <div style="padding:10px 14px;border-bottom:1px solid #EFF1F7;display:flex;align-items:center;gap:9px">
+            <b style="font-size:13px">商品明细</b>
+            <button class="btn btn-primary btn-sm" onclick="toast('打开商品选择器')">添加商品</button>
+            <span class="hint" style="margin:0">共 269 件 / 80 箱 / 15 托盘，金额 211,931.46 JPY</span>
+            <span class="tp" data-tp="V05">V05</span>
+          </div>
+          <div class="tw">
+            <table style="min-width:1000px">
+              <thead><tr><th>商品图片</th><th>中文名称</th><th>JANCODE</th><th class="c">规格</th><th class="c">发货数量</th><th class="c">箱数</th><th class="c">托盘数</th><th class="c">单价(JPY)</th><th class="c">金额(JPY)</th></tr></thead>
+              <tbody>
+                <tr><td><span style="display:inline-block;width:26px;height:26px;background:#EEF1F8;border-radius:4px"></span></td><td>花王 蒸汽眼罩 12片</td><td>4901301312345</td><td class="c">单规格</td><td class="c">120</td><td class="c">24</td><td class="c">3</td><td class="c">680</td><td class="c">81,600</td></tr>
+                <tr><td><span style="display:inline-block;width:26px;height:26px;background:#EEF1F8;border-radius:4px"></span></td><td>狮王 酵素牙膏</td><td>4903301123456</td><td class="c">单规格</td><td class="c">149</td><td class="c">56</td><td class="c">12</td><td class="c">875</td><td class="c">130,331.46</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">操作日志（样式参照订单日志）</div>
+          <div style="font-size:12.5px;line-height:2.1;color:#5B6273">
+            <div><b>夏一宁</b>　2026-10-28 11:51:45　创建组货单（来源：发货计划 FP20261026008）<span class="tp" data-tp="O11">O11</span></div>
+            <div><b>夏一宁</b>　2026-10-28 11:55:12　暂存，状态变更为「组货中」</div>
+            <div><b>夏一宁</b>　2026-10-29 09:20:31　提交，状态变更为「已提交」，同步 OMS 草稿成功，入库单号 IB016260159RS</div>
+            <div><b>夏一宁</b>　2026-10-29 10:02:18　撤回，状态回退为「组货中」，已删除 OMS 入库单 IB016260159RS</div>
+            <span class="tp" data-tp="O10">O10</span>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;justify-content:flex-end;gap:9px">
+          <button class="btn btn-ghost" onclick="go('s-list')">返回列表</button>
+          <button class="btn btn-danger" onclick="confirmCancel('BH20261028001',true)">取消组货单</button>
+          <button class="btn btn-green" onclick="toast('已暂存')">暂存</button>
+          <button class="btn btn-primary" onclick="confirmSubmit()">提交</button>
+          <span class="tp" data-tp="S16">S16</span>
+        </div>
+      </section>
+
+      <!-- ================= ④ INV ================= -->
+      <section id="s-inv" class="screen">
+        <div class="card">
+          <div class="card-title">INV 文件生成规则</div>
+          <div class="grid3">
+            <div style="border:1px solid #EFF1F7;border-radius:8px;padding:12px">
+              <b style="font-size:12.5px">出口 INV</b>
+              <div class="hint" style="margin-top:6px">1 套模板 · 币种 JPY · 无小数点</div>
+              <div class="hint">按真实发货的 JANCODE 生成</div>
+              <span class="tp" data-tp="I01">I01</span>
+            </div>
+            <div style="border:1px solid #EFF1F7;border-radius:8px;padding:12px">
+              <b style="font-size:12.5px">清关 INV</b>
+              <div class="hint" style="margin-top:6px">欧盟 / 美国 / 澳洲 3 套模板 · 当地币种</div>
+              <div class="hint">按实时汇率换算 · 保留 2 位小数</div>
+              <span class="tp" data-tp="I02">I02</span><span class="tp" data-tp="I05">I05</span>
+            </div>
+            <div style="border:1px solid #EFF1F7;border-radius:8px;padding:12px">
+              <b style="font-size:12.5px">数据来源</b>
+              <div class="hint" style="margin-top:6px">只取「真实发货」的 JANCODE，未发货 SKU 不进 INV</div>
+              <span class="tp" data-tp="I03">I03</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">导出设置</div>
+          <div class="grid4">
+            <div class="field"><label class="req">文件类型</label><select><option>出口 INV</option><option>清关 INV</option><option>两者都导出</option></select><span class="tp" data-tp="I01">I01</span></div>
+            <div class="field"><label>清关地区</label>
+              <select><option>欧盟</option><option>美国</option><option>澳洲</option></select>
+              <span class="tp" data-tp="I09">I09</span></div>
+            <div class="field"><label>汇率取值</label><input value="2026-11-11 09:00 实时汇率" readonly style="background:#F7F8FC"><span class="tp" data-tp="I06">I06</span></div>
+            <div class="field"><label>生成方式</label><input value="按发货明细逐行生成" readonly style="background:#F7F8FC"></div>
+          </div>
+          <div class="divider"></div>
+          <div class="tw" style="border:1px solid #EFF1F7;border-radius:8px">
+            <table>
+              <thead><tr><th>币种</th><th class="c">汇率（对 JPY）</th><th class="c">小数位</th><th>示例</th></tr></thead>
+              <tbody>
+                <tr><td>JPY 日元</td><td class="c">1.0000</td><td class="c">0</td><td>185,797</td></tr>
+                <tr><td>USD 美元</td><td class="c">0.0067</td><td class="c">2</td><td>1,244.84</td></tr>
+                <tr><td>EUR 欧元</td><td class="c">0.0062</td><td class="c">2</td><td>1,151.94</td></tr>
+                <tr><td>AUD 澳元</td><td class="c">0.0102</td><td class="c">2</td><td>1,895.13</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="hint" style="margin-top:8px;color:#D93A3E">
+            日元不带小数点、不做四舍五入补零；美元/欧元/澳元固定两位。边界值 0.005 的进位方向必须与财务口径一致（建议四舍五入到分）。
+            <span class="tp" data-tp="I04">I04</span><span class="tp" data-tp="I08">I08</span>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:14px">
+            <button class="btn btn-ghost" onclick="go('s-list')">取消</button>
+            <button class="btn btn-primary" onclick="toast('已生成：出口INV_1份；清关INV_欧盟1份')">生成并下载</button>
+            <span class="tp" data-tp="I11">I11</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">生成结果预览</div>
+          <div style="font-size:12.5px;line-height:2.1">
+            <div>出口INV_BH20261028001_JPY.xlsx　<span class="tag ok">已生成</span></div>
+            <div>清关INV_EU_BH20261028001_EUR.xlsx　<span class="tag ok">已生成</span>　<span class="hint">币种 EUR，2 位小数</span></div>
+            <div>清关INV_US_BH20261028001_USD.xlsx　<span class="tag none">未选地区</span></div>
+            <div>清关INV_AU_BH20261028001_AUD.xlsx　<span class="tag none">未选地区</span></div>
+          </div>
+          <span class="tp" data-tp="I10">I10</span><span class="tp" data-tp="I12">I12</span>
+        </div>
+      </section>
+
+      <!-- ================= ⑤ 总表 ================= -->
+      <section id="s-sum" class="screen">
+        <div class="stats" id="stats"></div>
+        <div class="card">
+          <div class="filters">
+            <div class="field"><label>搜索</label><input id="q" placeholder="编号 / 标题 / 预期结果" style="width:280px" oninput="renderSum()"></div>
+            <div class="field"><label>类型</label>
+              <select id="fType" onchange="renderSum()">
+                <option value="">全部类型</option><option>功能</option><option>异常</option><option>边界</option><option>权限</option><option>性能</option><option>安全</option>
+              </select></div>
+            <div class="field"><label>模块</label><select id="fMod" onchange="renderSum()"><option value="">全部模块</option></select></div>
+            <span class="hint" id="countTip" style="margin-bottom:8px"></span>
+          </div>
+        </div>
+        <div class="card p0">
+          <div class="tw">
+            <table>
+              <thead><tr><th style="width:70px">编号</th><th style="width:210px">测试点</th><th>操作 / 关注点</th><th>预期结果</th><th class="c" style="width:80px">类型</th></tr></thead>
+              <tbody id="sumBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div id="tip"></div>
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal">
+    <div class="mhd" id="mTitle"></div>
+    <div class="mbody" id="mBody"></div>
+    <div class="mfoot" id="mFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MODS = {
+  G: "列表与筛选",
+  S: "状态与流转",
+  O: "操作与确认框",
+  X: "发货计划联动",
+  M: "OMS 同步",
+  V: "组货编辑",
+  I: "INV 文件",
+  N: "非功能"
+};
+
+const TPS = {
+  /* ---------- G 列表与筛选 ---------- */
+  G01: ["列表字段完整", "打开组货单列表，对照 19 列", "复选框/组货单号/状态/到货仓库/OMS入库单号/总托盘数/总箱数/商品数/商品总金额/收件人/国家地区/收件地址/同步OMS状态/发货计划单号/备注/提交时间/创建人/创建时间/操作 全部展示，无串列", "功能"],
+  G02: ["新增两列的位置", "查看「收件地址」与「备注」之间", "依次为「同步OMS状态」「发货计划单号」，位置与原型一致，不插在表格末尾", "功能"],
+  G03: ["组货单号生成规则", "连续新建 3 个组货单", "格式 BH+年月日+3位流水，按序递增不重号、不跳号", "功能"],
+  G04: ["状态筛选四值", "状态下拉依次选择待组货/组货中/已提交/已取消", "每次只返回对应状态；选「请选择」为全部", "功能"],
+  G05: ["到货仓库筛选", "选择一个仓库过滤", "结果全部为该仓库，与其他仓库数据不混", "功能"],
+  G06: ["OMS入库单号查询", "输入完整单号、部分片段、不存在的单号", "完整与片段按约定命中；不存在返回空且不报错", "功能"],
+  G07: ["同步OMS状态筛选", "分别选成功/失败/未同步", "三态数据互斥且数量与列表一致；未同步包含「从未提交」的单", "功能"],
+  G08: ["组货单号查询", "输入完整单号与部分数字", "完整精确命中；片段模糊命中；超长输入不报错", "功能"],
+  G09: ["发货计划单号是否可筛", "尝试按发货计划单号筛选", "需求未明确；若产品要求支持需补筛选项，否则确认不支持并在文档标注", "功能"],
+  G10: ["多条件组合筛选", "状态+仓库+同步状态 同时设置", "结果取交集，条件之间不互相覆盖", "功能"],
+  G11: ["重置按钮", "设置多个条件后点重置", "所有条件清空并回到默认列表，输入框/下拉全部复位", "功能"],
+  G12: ["分页与每页条数", "切换 20/50/100 条每页并翻页", "条数生效；翻页数据不重复不遗漏；末页不足一页正常显示", "功能"],
+  G13: ["列表默认排序", "不加条件进入列表", "排序稳定（建议创建时间倒序），翻页顺序连续", "功能"],
+  G14: ["空数据态", "筛选出无结果的条件", "显示空态提示，不出现表头错位或加载不结束", "异常"],
+  G15: ["商品数与箱数托盘数口径", "对比明细页与列表值", "商品数=明细发货数量合计；总箱数/总托盘数=明细合计，三处一致", "功能"],
+  G16: ["商品总金额口径", "对比明细金额合计", "列表金额=明细金额之和，保留 2 位小数，币种恒为 JPY", "功能"],
+  G17: ["无权限不显示入口", "用无组货单权限账号登录", "菜单与新建/导出按钮不渲染（非置灰），列表不可直调接口", "权限"],
+  G18: ["地址管理入口", "点击【地址管理】", "打开公共地址簿，可新增/编辑地址，保存后新建组货单可选到", "功能"],
+  G19: ["已取消数据仍可查", "选状态=已取消", "已取消单正常展示，可查看与日志，不可编辑不可导出商品", "功能"],
+  G20: ["列表金额千分位与对齐", "查看金额列", "千分位分隔、右对齐、小数位统一，不出现科学计数法", "功能"],
+
+  /* ---------- S 状态与流转 ---------- */
+  S01: ["发货计划流转默认待组货", "从发货计划创建组货任务", "生成的组货单状态为「待组货」，发货计划单号已落库", "功能"],
+  S02: ["新建暂存进入组货中", "新建组货单填部分字段点【暂存】", "保存成功且状态直接为「组货中」，不停留在待组货", "功能"],
+  S03: ["待组货点编辑自动流转", "对待组货单点【编辑】", "点击即进入组货中；返回列表后状态已变，不需要先暂存", "功能"],
+  S04: ["组货中提交进入已提交", "组货中单点【提交】并确认", "状态变已提交，记录提交时间与创建人，写入同步OMS状态", "功能"],
+  S05: ["已提交撤回回到组货中", "已提交单点【撤回】并确认", "状态回退组货中，可再次编辑；OMS入库单被删除", "功能"],
+  S06: ["待组货取消进入已取消", "对等待组货单点【取消组货单】确认", "状态变已取消，操作列只剩查看与日志", "功能"],
+  S07: ["组货中取消进入已取消", "对组货中单点取消确认", "状态变已取消；已录入的商品数据保留仍可查看", "功能"],
+  S08: ["已提交不可取消", "对已提交单查找取消入口并直调接口", "按钮不出现；直接请求取消接口被拒绝并提示先撤回", "异常"],
+  S09: ["已取消不可再编辑", "对已取消单点编辑/直调编辑接口", "无编辑入口；接口拒绝，数据不变", "异常"],
+  S10: ["状态不可跳级", "对已提交单直调组货中的暂存接口；对已取消单调提交", "均被拒绝，状态机不允许越级或倒流", "异常"],
+  S11: ["已提交不可删除", "已提交单触发删除（含发货计划侧删除）", "本页数据不被删除，只允许撤回", "异常"],
+  S12: ["待组货与组货中可被删除", "从发货计划删除组货单", "本页对应组货单同步消失，刷新后不残留", "功能"],
+  S13: ["重复提交幂等", "连点【提交】或重复调提交接口", "只产生一次状态变更与一条 OMS 草稿，不重复建单", "异常"],
+  S14: ["并发编辑覆盖", "两人同时打开同一组货中单编辑并保存", "后保存者收到「数据已变更」提示，不静默覆盖", "异常"],
+  S15: ["取消与提交并发", "A 点提交、B 同时点取消", "只有一方成功，另一方收到状态已变更提示，不出现既已提交又已取消", "异常"],
+  S16: ["状态与按钮矩阵", "逐一查看四态的操作列", "待组货/组货中=查看/编辑/取消/日志/导出商品；已提交=查看/撤回/日志/导出商品；已取消=查看/日志", "功能"],
+  S17: ["进入组货中后不能退回待组货", "组货中单尝试各种操作退到待组货", "没有该路径；任何操作都不会把状态改回待组货", "异常"],
+  S18: ["状态变更时间记录", "每次流转后查详情与日志", "提交时间、修改时间、取消时间均可追溯，精确到秒", "功能"],
+
+  /* ---------- O 操作与确认框 ---------- */
+  O01: ["待组货操作集", "查看待组货行操作列", "查看/编辑/取消组货单/日志/导出商品 五个，顺序与原型一致", "功能"],
+  O02: ["组货中操作集", "查看组货中行操作列", "查看/编辑/取消组货单/日志/导出商品 五个", "功能"],
+  O03: ["已提交操作集", "查看已提交行操作列", "查看/撤回/日志/导出商品 四个，无编辑无取消", "功能"],
+  O04: ["已取消操作集", "查看已取消行操作列", "只有查看与日志，导出商品不出现", "功能"],
+  O05: ["取消组货单二次确认文案", "点【取消组货单】", "弹窗含具体组货单号，并说明「从发货计划流转而来时发货计划下的组货单也会取消」，按钮为取消/确认", "功能"],
+  O06: ["取消弹窗点确认", "确认取消", "状态变已取消并给轻提示；发货计划侧同步取消", "功能"],
+  O07: ["取消弹窗点取消", "点弹窗的取消按钮", "弹窗关闭，状态与数据均不变", "功能"],
+  O08: ["撤回二次确认文案", "对已提交单点【撤回】", "弹窗说明「会关联撤回OMS入库单」，并提示入库单已提交时会失败、需先联系海外仓再找技术部", "功能"],
+  O09: ["撤回失败提示", "构造 OMS 入库单已提交的单据后撤回", "撤回失败并提示先联系海外仓撤销入库单，状态保持已提交", "异常"],
+  O10: ["日志样式与入口", "点【日志】", "样式参照订单日志，时间线/表格形式与订单日志一致", "功能"],
+  O11: ["日志内容三要素", "走完 创建→暂存→提交→撤回", "每条日志都有操作人、时间、动作描述，步骤不缺失", "功能"],
+  O12: ["导出商品字段", "任一态点【导出商品】", "导出列=列表字段 + 组货单号，列顺序一致，行数与明细一致", "功能"],
+  O13: ["导出商品数据范围", "导出含多 SKU 的单据", "只含该单商品，不混入其他单；已取消单无此入口", "功能"],
+  O14: ["详情页只读态", "以查看方式打开已提交单", "字段全部只读，无暂存/提交按钮，只保留日志与导出", "功能"],
+
+  /* ---------- X 发货计划联动 ---------- */
+  X01: ["一计划一组货单", "对同一发货计划重复创建组货任务", "第一次成功，第二次被拦截并提示已存在组货单，不产生第二条", "异常"],
+  X02: ["发货计划生成待组货", "从发货计划创建组货任务", "组货单出现在本页且状态待组货，发货计划单号回写到新字段", "功能"],
+  X03: ["发货计划取消联动本页", "在发货计划侧取消组货单", "本页对应组货单变已取消，操作列同步收敛", "功能"],
+  X04: ["本页取消联动发货计划", "在本页取消组货单", "发货计划侧该组货单同步取消，两边状态一致", "功能"],
+  X05: ["已提交后发货计划能否取消", "在发货计划侧对已提交组货单发起取消", "被拦截，提示已提交需先撤回；不允许单边取消", "异常"],
+  X06: ["取消后可再次创建", "旧组货单取消后再次创建组货任务", "允许创建新组货单，新单为待组货，旧单保持已取消", "功能"],
+  X07: ["发货计划删除同步删除", "在发货计划删除待组货/组货中的组货单", "本页对应记录被删除，列表查不到，日志保留可追溯", "功能"],
+  X08: ["已提交不被级联删除", "在发货计划删除已提交组货单", "删除被拦截，本页数据保留", "异常"],
+  X09: ["创建幂等", "发货计划侧连点创建组货任务", "只生成一条组货单，不出现并发的两条待组货", "异常"],
+  X10: ["双向同步时序", "本页取消的同时发货计划侧也取消", "最终状态一致为已取消，日志不出现两条互相覆盖的取消记录", "异常"],
+  X11: ["发货计划单号落库", "查列表新字段与详情", "计划流转的单据有值；本页新建的为空且不可编辑", "功能"],
+  X12: ["不同计划数据不串", "同时操作两个发货计划的组货单", "单号、商品、金额互不混淆", "功能"],
+
+  /* ---------- M OMS 同步 ---------- */
+  M01: ["提交同步OMS草稿", "组货中点提交成功", "OMS 侧生成草稿单，字段与组货单一致", "功能"],
+  M02: ["记录OMS入库单号", "提交成功后看列表与详情", "OMS入库单号回写并展示，与 OMS 系统内单号完全一致", "功能"],
+  M03: ["同步状态成功", "提交成功且 OMS 返回成功", "同步OMS状态=成功，绿色标识", "功能"],
+  M04: ["同步状态失败", "造 OMS 接口异常后提交", "同步OMS状态=失败，入库单号为空，页面有失败提示", "异常"],
+  M05: ["失败可重试", "对失败单重新触发同步", "可重试且成功后状态变成功，不产生两个入库单号", "功能"],
+  M06: ["撤回删除OMS入库单", "已提交单撤回", "OMS 侧对应入库单被删除/撤销，本页入库单号清空，状态回未同步", "功能"],
+  M07: ["撤回时OMS已提交", "OMS 入库单已提交到仓后撤回", "撤回失败，提示联系海外仓撤销入库单后再找技术部，状态不变", "异常"],
+  M08: ["欧盟渠道未同步直接撤回", "渠道方向为欧盟且未同步 OMS 的单据撤回", "跳过 OMS 删除动作直接撤回成功，不报错不卡住", "功能"],
+  M09: ["欧盟渠道已同步", "欧盟单据已同步后再撤回", "按正常逻辑删除 OMS 入库单，成功则撤回成功", "功能"],
+  M10: ["非欧盟未同步撤回", "非欧盟单据未同步时撤回", "行为与欧盟一致或有明确提示，逻辑需与 M08 统一", "功能"],
+  M11: ["同步幂等", "重复提交或重试同步", "OMS 侧不产生重复草稿/重复入库单", "异常"],
+  M12: ["OMS接口超时", "模拟接口 30 秒无响应", "不长时间卡住页面；超时后记失败并允许重试", "异常"],
+  M13: ["同步中状态", "提交后立即刷新列表", "有「同步中」过渡态或最终态明确，不长期停留在未同步", "功能"],
+  M14: ["入库单号唯一性", "多单提交", "每单入库单号唯一，不出现两单共用一号", "异常"],
+  M15: ["同步状态与入库单号一致性", "全量比对列表", "状态=成功必有入库单号；状态=失败或未同步则入库单号为空", "功能"],
+  M16: ["同步失败不阻断流转", "OMS 失败但提交", "组货单仍变已提交（业务可继续），失败状态单独可见并可补救", "功能"],
+
+  /* ---------- V 组货编辑 ---------- */
+  V01: ["新建必填校验", "不填仓库/收件人/国家地区直接暂存", "暂存不校验必填（与线上一致）；若产品要求校验需明确", "边界"],
+  V02: ["地址管理回填", "从地址簿选择一个地址", "收件人、电话、地址、国家地区一并回填，可再手工修改", "功能"],
+  V03: ["收件人与地址一致性", "手工改收件人但不改地址", "允许保存但给出提示或按规则同步，不出现收货人与地址明显不匹配", "功能"],
+  V04: ["商品添加与删除", "添加 2 个 SKU，删除其中 1 个", "合计实时更新；删除后可重新添加同一 SKU 不重复", "功能"],
+  V05: ["数量与箱数托盘数", "修改发货数量、箱数、托盘数", "每项为正整数；合计联动；箱数/托盘数不参与金额计算", "边界"],
+  V06: ["暂存后回显", "暂存后重新进入详情", "所有已填字段、商品明细完整回显，不丢项", "功能"],
+  V07: ["提交前校验", "缺国家地区或商品为空时提交", "被拦截并定位缺失项，不产生空单提交", "异常"],
+  V08: ["提交后只读", "提交后再次进入", "字段与明细只读，不能编辑商品", "功能"],
+  V09: ["撤回后数据完整", "撤回后重新进入编辑", "商品明细、地址、金额与提交前完全一致", "功能"],
+  V10: ["金额实时计算", "改数量或单价", "金额=数量×单价，合计=明细之和，2 位小数", "功能"],
+  V11: ["国家地区与清关模板联动", "切换国家地区为欧盟/美国/澳洲", "导出 INV 时的清关模板随之确定；不在三地区内时给出提示", "功能"],
+  V12: ["地址超长与特殊字符", "粘贴 200 字符地址、含引号与换行", "按字段长度截断或提示，不乱码、不破坏导出模板", "异常"],
+  V13: ["同一SKU重复添加", "同一 JANCODE 连续添加两次", "合并数量或提示已存在，不产生两条重复行", "异常"],
+  V14: ["未保存离开提示", "编辑后直接关闭/返回", "有未保存提示，避免录入丢失", "功能"],
+
+  /* ---------- I INV 文件 ---------- */
+  I01: ["出口INV币种与模板", "导出出口 INV", "1 套模板，币种 JPY，金额无小数点", "功能"],
+  I02: ["清关INV三地区模板", "分别导出欧盟/美国/澳洲", "三份模板各不相同，字段与地区要求匹配", "功能"],
+  I03: ["按真实发货JANCODE生成", "组货单含未发货 SKU 时导出", "INV 只包含真实发货的 JANCODE，未发货行不出现", "功能"],
+  I04: ["日元无小数", "查看 JPY 金额", "整数展示，不带 .00，不四舍五入到小数", "边界"],
+  I05: ["外币两位小数", "查看 USD/EUR/AUD 金额", "固定两位小数，不足补零，超过两位按四舍五入", "边界"],
+  I06: ["实时汇率换算", "同一天导出多次；隔天再导出", "同日结果一致；汇率变化后金额随新汇率变化，并记录取值时点", "功能"],
+  I07: ["汇率获取失败", "断开汇率服务后导出", "给出明确失败提示，不用 1:1 或 0 汇率生成错文件", "异常"],
+  I08: ["分币舍入边界", "构造 0.005、0.0049、0.0051 的换算结果", "进位方向与财务口径一致（四舍五入到分），无银行家舍入偏差", "边界"],
+  I09: ["多地区拆文件", "一单含欧盟+美国收件人", "按地区分别生成对应 INV，不混在同一份文件", "功能"],
+  I10: ["空单导出", "商品为空或全部未发货时导出", "拦截并提示无可导出数据，不生成空文件", "异常"],
+  I11: ["文件名规范", "导出后看文件名", "含单号与币种，可追溯，重名时覆盖或加序号规则明确", "功能"],
+  I12: ["模板字段完整", "打开生成的 INV", "表头、商品行、合计、币种、日期等字段齐全，无空列错列", "功能"],
+  I13: ["大批量导出性能", "1000 个 SKU 的组货单导出", "30 秒内完成，内存不暴涨，文件可正常打开", "性能"],
+  I14: ["导出权限", "无权限账号调用导出接口", "按钮不显示，接口拒绝", "权限"],
+  I15: ["INV与OMS数据一致", "比对 INV 金额与 OMS 草稿金额", "数量、单价、总额一致，汇率换算口径一致", "功能"],
+  I16: ["特殊字符不破坏模板", "商品名含 & < > 与日文长名", "导出文件正常打开，字符正确转义", "异常"],
+
+  /* ---------- N 非功能 ---------- */
+  N01: ["千条列表性能", "构造 1000 条组货单", "列表首屏 2 秒内，翻页与筛选 3 秒内", "性能"],
+  N02: ["万级SKU导出", "单加入 10000 行商品", "页面不卡死，导出可控或给出上限提示", "性能"],
+  N03: ["备注XSS", "备注输入 script 与 img onerror", "原样转义展示，不执行脚本", "安全"],
+  N04: ["越权访问他人单据", "改 URL 中的组货单 ID", "按权限校验，403 或跳回列表，数据不泄露", "安全"],
+  N05: ["并发创建单号唯一", "多人同时新建", "组货单号不重复，不出现两条同号单", "异常"],
+  N06: ["大数据量分页稳定", "1000 条数据连续翻 20 页", "无重复行、无漏行、排序稳定", "性能"]
+};
+
+const TYPE_CLASS = { '功能': 't-func', '异常': 't-excp', '边界': 't-bound', '权限': 't-perm', '性能': 't-perf', '安全': 't-secu' };
+
+/* ============ 提示气泡 ============ */
+const tip = document.getElementById('tip');
+document.addEventListener('mouseover', e => {
+  const t = e.target.closest('.tp');
+  if (!t) return;
+  const k = t.dataset.tp, d = TPS[k];
+  if (!d) return;
+  tip.innerHTML = '<span class="cat">' + k + ' · ' + (MODS[k[0]] || '') + '</span><b>' + d[0] + '</b><div class="op">' + d[1] + '</div><div class="exp">预期：' + d[2] + '</div>';
+  tip.style.display = 'block';
+  const r = t.getBoundingClientRect();
+  let left = Math.min(r.left, window.innerWidth - 400);
+  tip.style.left = Math.max(8, left) + 'px';
+  tip.style.top = (r.bottom + 8) + 'px';
+  if (r.bottom + 140 > window.innerHeight) tip.style.top = (r.top - tip.offsetHeight - 8) + 'px';
+});
+document.addEventListener('mouseout', e => { if (e.target.closest('.tp')) tip.style.display = 'none'; });
+
+/* ============ 页签 ============ */
+const CRUMB = { 's-list': '组货单', 's-add': '组货单 / 新建', 's-detail': '组货单 / 详情', 's-inv': '组货单 / 导出INV', 's-sum': '测试点总表' };
+const GROUP = { 's-list': 'gh', 's-add': 'gh', 's-detail': 'gh', 's-inv': 'gh' };
+
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.scr === id));
+  document.getElementById('crumb').textContent = CRUMB[id] || '';
+  if (GROUP[id]) syncNav(GROUP[id]);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function syncNav(g) {
+  document.querySelectorAll('.nav-item').forEach((n, i) => {
+    n.classList.toggle('active', (g === 'gh' && i === 1) || (g === 'all' && i === 4));
+  });
+}
+function switchNav(g) {
+  const btns = [...document.querySelectorAll('.tabs button')];
+  if (!btns.some(b => b.dataset.group === g)) { toast('该节点页面待补充'); return; }
+  btns.forEach(b => b.style.display = (b.dataset.group === 'all' || b.dataset.group === g) ? '' : 'none');
+  syncNav(g);
+  const first = btns.find(b => b.dataset.group === g);
+  if (first) go(first.dataset.scr);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.scr)));
+
+/* ============ 弹窗 ============ */
+const mask = document.getElementById('mask');
+function showModal(title, body, foot, small) {
+  document.getElementById('mTitle').innerHTML = '<span class="bar"></span>' + title;
+  document.getElementById('mBody').innerHTML = body;
+  document.getElementById('mFoot').innerHTML = foot || '<button class="btn btn-ghost" onclick="closeModal()">关闭</button>';
+  document.getElementById('modal').classList.toggle('sm', !!small);
+  mask.classList.add('on');
+}
+function closeModal() { mask.classList.remove('on'); }
+
+function confirmCancel(no, fromPlan) {
+  showModal('取消组货单', `
+    <div style="line-height:1.9;font-size:13px">确认取消组货单 <b>${no}</b> 吗？</div>
+    <div class="hint" style="margin-top:8px">${fromPlan ? '当组货单是从发货计划流转而来，那么发货计划下的组货单也会取消。' : '取消后不可恢复，如需继续组货请重新创建。'}</div>
+    <span class="tp" data-tp="O05">O05</span><span class="tp" data-tp="O07">O07</span>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="closeModal();toast('已取消组货单，状态更新为「已取消」')">确认</button>`, true);
+}
+
+function confirmWithdraw(no, euNoSync) {
+  showModal('撤回至组货中', `
+    <div style="line-height:1.9;font-size:13px">确认撤回到组货中状态吗？会关联撤回 OMS 入库单。</div>
+    <div class="hint" style="margin-top:8px">（注意：如果 OMS 入库单已提交，会撤销失败；请先联系海外仓人员撤销入库单，再找我司技术部处理组货单）</div>
+    ${euNoSync ? '<div class="hint" style="color:#17945B">当前渠道方向为欧盟且未同步 OMS，将直接撤回，不再调用 OMS 删除。</div>' : ''}
+    <span class="tp" data-tp="O08">O08</span><span class="tp" data-tp="M08">M08</span>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="closeModal();toast('已撤回到「组货中」，OMS入库单已删除')">确认</button>`, true);
+}
+
+function confirmSubmit() {
+  showModal('提交组货单', `
+    <div style="line-height:1.9;font-size:13px">提交后将同步 OMS 生成草稿，并记录同步状态与 OMS 入库单号。</div>
+    <div class="hint" style="margin-top:8px">同步失败也允许提交，失败状态会在列表单独标出，可稍后重试。</div>
+    <span class="tp" data-tp="M01">M01</span><span class="tp" data-tp="M16">M16</span>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="closeModal();toast('提交成功，已同步OMS草稿')">确认</button>`, true);
+}
+
+function openLog() {
+  showModal('操作日志', `
+    <div style="font-size:12.5px;line-height:2.1;color:#5B6273">
+      <div><b>夏一宁</b>　2026-10-28 11:51:45　创建组货单（来源：发货计划 FP20261026008）</div>
+      <div><b>夏一宁</b>　2026-10-28 11:55:12　暂存，状态变更为「组货中」</div>
+      <div><b>系统</b>　2026-10-28 11:55:12　写入发货计划单号</div>
+    </div>
+    <div class="hint">日志样式参照订单日志，内容为「谁 + 什么时间 + 干了什么事」。</div>
+    <span class="tp" data-tp="O10">O10</span><span class="tp" data-tp="O11">O11</span>
+  `);
+}
+
+function openInv() {
+  showModal('导出 INV 文件', `
+    <div style="font-size:12.5px;line-height:1.95">
+      <div style="margin-bottom:8px">按真实发货的 JANCODE 生成，出口 1 套（JPY，无小数），清关按地区 3 套（当地币种，2 位小数）。</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <label><input type="checkbox" checked> 出口 INV（JPY）</label>
+        <label><input type="checkbox" checked> 清关 INV · 欧盟（EUR）</label>
+        <label><input type="checkbox"> 清关 INV · 美国（USD）</label>
+        <label><input type="checkbox"> 清关 INV · 澳洲（AUD）</label>
+      </div>
+    </div>
+    <span class="tp" data-tp="I01">I01</span><span class="tp" data-tp="I02">I02</span><span class="tp" data-tp="I04">I04</span>
+  `, `<button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="closeModal();toast('已生成出口INV与欧盟清关INV')">生成并下载</button>`);
+}
+
+/* ============ 提示 ============ */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+/* ============ 总表 ============ */
+function initStats() {
+  const all = Object.keys(TPS);
+  const cnt = {};
+  all.forEach(k => cnt[TPS[k][3]] = (cnt[TPS[k][3]] || 0) + 1);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="n">${all.length}</div><div class="l">测试点总数</div></div>
+    <div class="stat"><div class="n">${Object.keys(MODS).length}</div><div class="l">功能模块</div></div>
+    <div class="stat"><div class="n" style="color:#22B573">${cnt['功能'] || 0}</div><div class="l">功能类</div></div>
+    <div class="stat"><div class="n" style="color:#D93A3E">${cnt['异常'] || 0}</div><div class="l">异常类</div></div>
+    <div class="stat"><div class="n" style="color:#C77800">${cnt['边界'] || 0}</div><div class="l">边界类</div></div>
+    <div class="stat"><div class="n" style="color:#7C3AED">${cnt['权限'] || 0}</div><div class="l">权限类</div></div>
+    <div class="stat"><div class="n" style="color:#17945B">${cnt['性能'] || 0}</div><div class="l">性能类</div></div>
+    <div class="stat"><div class="n" style="color:#525A6E">${cnt['安全'] || 0}</div><div class="l">安全类</div></div>`;
+  const fm = document.getElementById('fMod');
+  fm.length = 1;
+  Object.entries(MODS).forEach(([k, v]) => {
+    const o = document.createElement('option'); o.value = k; o.textContent = k + ' · ' + v; fm.appendChild(o);
+  });
+}
+
+function renderSum() {
+  const q = (document.getElementById('q').value || '').trim().toLowerCase();
+  const ft = document.getElementById('fType').value;
+  const fm = document.getElementById('fMod').value;
+  const body = document.getElementById('sumBody');
+  let html = '', shown = 0, accent = 0;
+  Object.entries(MODS).forEach(([mk, mv]) => {
+    if (fm && fm !== mk) return;
+    const rows = Object.entries(TPS).filter(([k, v]) => {
+      if (k[0] !== mk) return false;
+      if (ft && v[3] !== ft) return false;
+      if (q && !(k.toLowerCase().includes(q) || v[0].toLowerCase().includes(q) || v[1].toLowerCase().includes(q) || v[2].toLowerCase().includes(q))) return false;
+      return true;
+    });
+    if (!rows.length) return;
+    html += `<tr class="mod-hd-row"><td colspan="5">${mk} · ${mv}（${rows.length} 条）</td></tr>`;
+    rows.forEach(([k, v]) => {
+      shown++;
+      html += `<tr><td class="tp-id">${k}</td><td style="font-weight:600">${v[0]}</td><td style="color:#5B6273">${v[1]}</td><td>${v[2]}</td><td class="c"><span class="type-pill ${TYPE_CLASS[v[3]] || 't-func'}">${v[3]}</span></td></tr>`;
+    });
+  });
+  body.innerHTML = html || '<tr><td colspan="5" style="text-align:center;color:#8A90A2;padding:34px">无匹配测试点</td></tr>';
+  document.getElementById('countTip').textContent = '当前显示 ' + shown + ' / ' + Object.keys(TPS).length + ' 条';
+}
+
+initStats();
+renderSum();
+switchNav('gh');
+</script>
+</body>
+</html>
